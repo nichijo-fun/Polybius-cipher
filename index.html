@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL_ACCESS</title>
+
+    <style>
+        :root {
+            --bg-color: #05070a;
+            --container-bg: #0d1117;
+            --text-color: #c9d1d9;
+            --accent-color: #00ff41; 
+            --error-color: #ff3e3e;
+        }
+
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); filter: hue-rotate(90deg) contrast(1.5); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); filter: sepia(1) blur(1px); }
+            80% { transform: translate(5px, -5px); }
+            100% { transform: translate(0); }
+        }
+        .glitch-active {
+            animation: glitch 0.15s linear infinite;
+        }
+
+        .container {
+            text-align: center;
+            background: var(--container-bg);
+            padding: 3rem;
+            border-radius: 4px;
+            box-shadow: 0 0 40px rgba(0, 255, 65, 0.1);
+            border: 1px solid #1f242c;
+            width: 400px;
+            position: relative;
+        }
+
+        h2 {
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            color: var(--accent-color);
+            text-shadow: 0 0 5px var(--accent-color);
+        }
+
+        #error-msg {
+            color: var(--error-color);
+            font-size: 0.8rem;
+            height: 1.2rem;
+            margin-bottom: 0.5rem;
+            opacity: 0;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            background-color: #000;
+            border: 1px solid #333;
+            color: var(--accent-color);
+            padding: 12px;
+            font-size: 1.1rem;
+            width: 85%;
+            outline: none;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        button {
+            background-color: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            padding: 10px 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background-color: rgba(0, 255, 65, 0.1);
+            box-shadow: 0 0 15px var(--accent-color);
+        }
+
+        #custom-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .log-container {
+            width: 80%;
+            max-width: 600px;
+            font-size: 0.9rem;
+            color: var(--accent-color);
+            text-align: left;
+            line-height: 1.4;
+        }
+
+        /* CONGRATU RATION のスタイル */
+        #congrats {
+            display: none;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-color), 0 0 30px var(--accent-color);
+            letter-spacing: 5px;
+            margin-top: 30px;
+            text-align: center;
+            animation: burstIn 1.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+
+        @keyframes burstIn {
+            0% { opacity: 0; transform: scale(0.5); filter: blur(10px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainContainer">
+        <h2>The key lies hidden within "23443231".</h2>
+        
+        <div id="error-msg">ACCESS DENIED: INVALID KEY</div>
+        
+        <input type="text" id="answerBox" placeholder="ENTER KEY..." autocomplete="off">
+        <br>
+        <button onclick="handleSubmit()">Execute</button>
+    </div>
+
+    <div id="custom-modal">
+        <div class="log-container" id="logScreen"></div>
+        <div id="congrats">CONGRATU RATION</div>
+    </div>
+
+    <script>
+        const target = "please tell me answer";
+        const inputField = document.getElementById('answerBox');
+        const errorMsg = document.getElementById('error-msg');
+        
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playClickSound() {
+            const duration = 0.05;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(1200 + Math.random() * 800, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playErrorSound() {
+            const duration = 0.4;
+            [150, 155].forEach(freq => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); 
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            });
+        }
+
+        inputField.addEventListener('input', playClickSound);
+
+        async function handleSubmit() {
+            const val = inputField.value;
+
+            if (val === target) {
+                document.body.classList.add('glitch-active');
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.setValueAtTime(60, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+                
+                await new Promise(r => setTimeout(r, 500));
+                showFinalLog();
+            } else {
+                playErrorSound();
+                errorMsg.style.opacity = "1";
+                inputField.value = "";
+                inputField.focus();
+            }
+        }
+
+        async function showFinalLog() {
+            const modal = document.getElementById('custom-modal');
+            const logScreen = document.getElementById('logScreen');
+            const congrats = document.getElementById('congrats');
+            modal.style.display = "flex";
+            
+            const logs = [
+                "> [CRITICAL] OVERRIDE PROTOCOL DETECTED...",
+                "> BYPASSING KERNEL PRIVILEGES... [SUCCESS]",
+                "> DECRYPTING VOLATILE MEMORY... [OK]",
+                "> ESTABLISHING SSH TUNNEL TO UNKNOWN_NODE...",
+                "> DATA EXTRACTION: 100%.",
+                "> ACCESS GRANTED."
+            ];
+
+            for (let line of logs) {
+                const p = document.createElement('p');
+                p.textContent = line;
+                logScreen.appendChild(p);
+                playClickSound();
+                await new Promise(r => setTimeout(r, 50)); 
+            }
+
+            setTimeout(() => {
+                congrats.style.display = "block";
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 2);
+            }, 300);
+        }
+
+        inputField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSubmit();
+        });
+    </script>
+</body>
+</html>
